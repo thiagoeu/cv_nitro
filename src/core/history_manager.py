@@ -80,10 +80,18 @@ def get_supabase_client():
         return None
 
 
+def is_cloud_user(user_id: Optional[str]) -> bool:
+    """Verifica se o user_id pertence a um usuário autenticado na nuvem (não local/visitante)."""
+    if not user_id or not isinstance(user_id, str):
+        return False
+    s = user_id.strip()
+    return not (s == GUEST_USER_ID or s.startswith("local-") or s == "anonymous")
+
+
 def owned(query, user_id: Optional[str]):
     """Único ponto de isolamento: a service role ignora o RLS, então toda query filtra o dono aqui."""
-    if not user_id or user_id == GUEST_USER_ID:
-        raise ValueError("Operação no banco exige um usuário autenticado.")
+    if not is_cloud_user(user_id):
+        raise ValueError("Operação no banco exige um usuário autenticado na nuvem.")
     return query.eq("user_id", user_id)
 
 
@@ -142,7 +150,7 @@ def save_resume(
 
     cloud_ok = False
     supabase_client = get_supabase_client()
-    if supabase_client and user_id and user_id != GUEST_USER_ID:
+    if supabase_client and is_cloud_user(user_id):
         try:
             payload = {
                 "job_title": job_title,
@@ -227,7 +235,7 @@ def list_resumes(user_id: str) -> List[Dict[str, Any]]:
     known_supabase_ids = set()
 
     supabase_client = get_supabase_client()
-    if supabase_client and user_id and user_id != GUEST_USER_ID:
+    if supabase_client and is_cloud_user(user_id):
         try:
             res = owned(supabase_client.table("applications").select(LIST_COLUMNS), user_id).order("created_at", desc=True).execute()
             for row in res.data or []:
@@ -270,7 +278,7 @@ def load_application(filepath: str, user_id: str) -> Dict[str, Any]:
     if filepath.startswith("supabase:"):
         app_id = filepath[len("supabase:"):]
         supabase_client = get_supabase_client()
-        if supabase_client:
+        if supabase_client and is_cloud_user(user_id):
             try:
                 res = owned(supabase_client.table("applications").select("*"), user_id).eq("id", app_id).limit(1).execute()
                 if res.data:
@@ -317,7 +325,7 @@ def delete_application(filepath: str, user_id: str) -> bool:
         sub_id = _read_local(filepath)["metadata"].get("supabase_id")
         local_paths = [filepath]
 
-    if sub_id and supabase_client:
+    if sub_id and supabase_client and is_cloud_user(user_id):
         try:
             res = owned(supabase_client.table("applications").delete(), user_id).eq("id", sub_id).execute()
             deleted = bool(res.data)
@@ -338,7 +346,7 @@ def delete_application(filepath: str, user_id: str) -> bool:
 def sync_local_to_supabase(user_id: str) -> int:
     """Envia à nuvem as candidaturas locais do user_id que ainda não têm registro no Supabase."""
     client = get_supabase_client()
-    if not client or not user_id or user_id == GUEST_USER_ID:
+    if not client or not is_cloud_user(user_id):
         return 0
     synced = 0
     for file in _local_files():

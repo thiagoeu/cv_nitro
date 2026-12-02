@@ -20,3 +20,6 @@ venv.bak/
 history/*
 !history/.gitkeep
 profiles/
+
+
+dev/

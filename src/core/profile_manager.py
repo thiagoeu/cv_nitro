@@ -34,8 +34,8 @@ def get_user_profile(user_id: str, email: str = "") -> Dict[str, Any]:
     if not user_id:
         return get_default_profile("anonymous")
 
-    # 1. Tenta recuperar do Supabase se configurado
-    if history_manager.is_supabase_configured():
+    # 1. Tenta recuperar do Supabase se configurado e usuário autenticado na nuvem
+    if history_manager.is_supabase_configured() and history_manager.is_cloud_user(user_id):
         client = history_manager.get_supabase_client()
         if client:
             try:
@@ -123,8 +123,8 @@ def save_user_profile(user_id: str, profile_data: Dict[str, Any]) -> bool:
         "updated_at": now_iso
     }
 
-    # 1. Salva no Supabase (o upsert grava o próprio user_id; visitante nunca vai à nuvem)
-    if history_manager.is_supabase_configured() and user_id != history_manager.GUEST_USER_ID:
+    # 1. Salva no Supabase (o upsert grava o próprio user_id; visitante ou local nunca vai à nuvem)
+    if history_manager.is_supabase_configured() and history_manager.is_cloud_user(user_id):
         client = history_manager.get_supabase_client()
         if client:
             try:

@@ -138,6 +138,7 @@ _CSS = f"""
 
     /* Oculta iframe de sincronização de storage sem desativar a execução do script */
     iframe[height="0"],
+    iframe[height="1"],
     iframe[title*="streamlit.components"] {{
         visibility: hidden !important;
         opacity: 0 !important;

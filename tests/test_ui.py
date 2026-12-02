@@ -205,10 +205,12 @@ def test_auth_logout_redirects_to_landing():
 
 def test_render_storage_sync_authenticated():
     from src.ui.components import render_storage_sync
+    import streamlit as st
 
-    with patch("streamlit.components.v1.html") as mock_html:
+    render_target = "streamlit.iframe" if hasattr(st, "iframe") else "streamlit.components.v1.html"
+    with patch(render_target) as mock_renderer:
         render_storage_sync(token="valid.test.token", is_logout=False)
-        script_arg = mock_html.call_args[0][0]
+        script_arg = mock_renderer.call_args[0][0]
         assert 'encodeURIComponent("valid.test.token")' in script_arg
         assert "cv_nitro_auth_token=" in script_arg
         assert "max-age=2592000" in script_arg
@@ -217,18 +219,22 @@ def test_render_storage_sync_authenticated():
 
 def test_render_storage_sync_logout():
     from src.ui.components import render_storage_sync
+    import streamlit as st
 
-    with patch("streamlit.components.v1.html") as mock_html:
+    render_target = "streamlit.iframe" if hasattr(st, "iframe") else "streamlit.components.v1.html"
+    with patch(render_target) as mock_renderer:
         render_storage_sync(token=None, is_logout=True)
-        script_arg = mock_html.call_args[0][0]
+        script_arg = mock_renderer.call_args[0][0]
         assert "max-age=0" in script_arg
 
 def test_render_storage_sync_guest_noop():
     from src.ui.components import render_storage_sync
+    import streamlit as st
 
-    with patch("streamlit.components.v1.html") as mock_html:
+    render_target = "streamlit.iframe" if hasattr(st, "iframe") else "streamlit.components.v1.html"
+    with patch(render_target) as mock_renderer:
         render_storage_sync(token=None, is_logout=False)
-        assert not mock_html.called
+        assert not mock_renderer.called
 
 def test_dashboard_counts_technologies_case_insensitive():
     from src.ui.dashboard_view import count_technologies

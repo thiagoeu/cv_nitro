@@ -89,7 +89,6 @@ def render_storage_sync(token: Optional[str] = None, is_logout: bool = False):
     """
     if not token and not is_logout:
         return
-    import streamlit.components.v1 as components
     max_age = 0 if is_logout else auth_manager.SESSION_TTL_SECONDS
     script = f"""
     <script>
@@ -102,7 +101,11 @@ def render_storage_sync(token: Optional[str] = None, is_logout: bool = False):
     </script>
     """
     try:
-        components.html(script, height=0)
+        if hasattr(st, "iframe"):
+            st.iframe(script, height=1)
+        else:
+            import streamlit.components.v1 as components
+            components.html(script, height=0)
     except Exception:
         pass
 
