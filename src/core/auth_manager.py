@@ -84,10 +84,10 @@ def _auth_client():
     Cliente anon novo a cada chamada: o login muda o estado de autenticação do cliente,
     então ele nunca é compartilhado entre sessões nem usado para dados.
     """
-    from supabase import create_client, ClientOptions
+    create_client, ClientOptions = history_manager.load_supabase_sdk()
     return create_client(
         history_manager.supabase_url(),
-        config.SUPABASE_KEY,
+        (config.SUPABASE_KEY or "").strip(),
         ClientOptions(auto_refresh_token=False, persist_session=False)
     )
 

@@ -204,3 +204,22 @@ def test_user_id_isolation():
     history_manager.save_resume(job_title="Dev React para User B", content="Resume B", user_id=OTHER)
     assert [r["job_title"] for r in history_manager.list_resumes(UID)] == ["Dev Python para User A"]
     assert [r["job_title"] for r in history_manager.list_resumes(OTHER)] == ["Dev React para User B"]
+
+
+def test_load_supabase_sdk_fallback(monkeypatch):
+    import sys
+    import types
+
+    # Simula pacote 'supabase' no topo sem create_client (ex.: inicialização parcial),
+    # mantendo os submódulos internos íntegros.
+    import supabase
+    import supabase._sync.client as sync_client
+    import supabase.lib.client_options as client_options
+
+    broken_pkg = types.ModuleType("supabase")
+    broken_pkg.__path__ = supabase.__path__
+    monkeypatch.setitem(sys.modules, "supabase", broken_pkg)
+
+    create_fn, opts_cls = history_manager.load_supabase_sdk()
+    assert create_fn is sync_client.create_client
+    assert opts_cls is client_options.SyncClientOptions

@@ -54,6 +54,17 @@ def supabase_url() -> str:
     return url
 
 
+def load_supabase_sdk():
+    """Importa create_client e ClientOptions com fallback para submódulos internos do supabase-py."""
+    try:
+        from supabase import create_client, ClientOptions
+        return create_client, ClientOptions
+    except ImportError:
+        from supabase._sync.client import create_client
+        from supabase.lib.client_options import SyncClientOptions as ClientOptions
+        return create_client, ClientOptions
+
+
 def get_supabase_client():
     """Cliente de dados (service role) singleton, ou None sem configuração/falha."""
     global _supabase_client_instance, _last_client_config
@@ -67,7 +78,7 @@ def get_supabase_client():
         return _supabase_client_instance
 
     try:
-        from supabase import create_client, ClientOptions
+        create_client, ClientOptions = load_supabase_sdk()
         _supabase_client_instance = create_client(
             supabase_url(),
             config.SUPABASE_SERVICE_ROLE_KEY.strip(),
